@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Редактор свойств</h1>
+<p class="page-description">Управление визуальными признаками произведений живописи:</p>
+
+<div class="toolbar">
+    <button class="btn btn-primary" onclick="showAddPropModal()">Добавить свойство</button>
+</div>
+
+<div class="data-table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Название</th>
+                <th>Тип</th>
+                <th>Допустимые значения</th>
+                <th>Описание</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pname, pdata in properties.items() %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ pname }}</strong></td>
+                <td><span class="badge badge-type">{{ type_labels[pdata.type] }}</span></td>
+                <td>
+                    {% if pdata.type == 'enum' %}
+                        {{ pdata['values'] | join(', ') }}
+                    {% elif pdata.type in ('real', 'int') %}
+                        [{{ pdata.range_min }}, {{ pdata.range_max }}]
+                    {% endif %}
+                </td>
+                <td>{{ pdata.description }}</td>
+                <td class="actions-cell">
+                    <button class="btn-sm btn-edit" onclick="showEditPropModal('{{ pname }}')">Изменить</button>
+                    <button class="btn-sm btn-danger" onclick="deleteProp('{{ pname }}')">Удалить</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="addPropModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('addPropModal')">&times;</span>
+        <h3>Добавление свойства</h3>
+        <form id="addPropForm" onsubmit="return submitAddProp(event)">
+            <div class="form-group">
+                <label>Название:</label>
+                <input type="text" name="name" required>
+            </div>
+            <div class="form-group">
+                <label>Тип:</label>
+                <select name="type" id="propTypeSelect" onchange="togglePropTypeFields()">
+                    <option value="real">Вещественный</option>
+                    <option value="int">Целочисленный</option>
+                    <option value="enum">Категориальный</option>
+                </select>
+            </div>
+            <div class="form-group" id="rangeFields">
+                <label>Диапазон (мин, макс):</label>
+                <div class="inline-fields">
+                    <input type="number" name="range_min" step="any" placeholder="min">
+                    <input type="number" name="range_max" step="any" placeholder="max">
+                </div>
+            </div>
+            <div class="form-group" id="enumFields" style="display:none;">
+                <label>Значения (через запятую):</label>
+                <input type="text" name="values" placeholder="значение1, значение2, ...">
+            </div>
+            <div class="form-group">
+                <label>Описание:</label>
+                <textarea name="description" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Добавить</button>
+        </form>
+    </div>
+</div>
+
+<div id="editPropModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('editPropModal')">&times;</span>
+        <h3>Редактирование свойства</h3>
+        <form id="editPropForm" onsubmit="return submitEditProp(event)">
+            <input type="hidden" name="name" id="edit_name">
+            <div class="form-group">
+                <label>Тип:</label>
+                <select name="type" id="edit_type" onchange="toggleEditPropTypeFields()">
+                    <option value="real">Вещественный</option>
+                    <option value="int">Целочисленный</option>
+                    <option value="enum">Категориальный</option>
+                </select>
+            </div>
+            <div class="form-group" id="edit_rangeFields">
+                <label>Диапазон (мин, макс):</label>
+                <div class="inline-fields">
+                    <input type="number" name="range_min" id="edit_range_min" step="any" placeholder="min">
+                    <input type="number" name="range_max" id="edit_range_max" step="any" placeholder="max">
+                </div>
+            </div>
+            <div class="form-group" id="edit_enumFields" style="display:none;">
+                <label>Значения (через запятую):</label>
+                <input type="text" name="values" id="edit_enum_values" placeholder="значение1, значение2, ...">
+            </div>
+            <div class="form-group">
+                <label>Описание:</label>
+                <textarea name="description" id="edit_description" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showAddPropModal() { document.getElementById('addPropModal').style.display = 'block'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function togglePropTypeFields() {
+    const t = document.getElementById('propTypeSelect').value;
+    document.getElementById('rangeFields').style.display = (t === 'real' || t === 'int') ? '' : 'none';
+    document.getElementById('enumFields').style.display = (t === 'enum') ? '' : 'none';
+}
+function submitAddProp(e) {
+    e.preventDefault();
+    const form = e.target;
+    fetch('/properties/add', { method: 'POST', body: new FormData(form) })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+    return false;
+}
+function deleteProp(name) {
+    if (!confirm('Удалить свойство «' + name + '»?')) return;
+    const fd = new FormData(); fd.append('name', name);
+    fetch('/properties/delete', { method: 'POST', body: fd })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+}
+
+var propertiesData = {
+    {% for pname, pdata in properties.items() %}
+    "{{ pname }}": {
+        type: "{{ pdata.type }}",
+        range_min: {{ pdata.range_min | default('null') }},
+        range_max: {{ pdata.range_max | default('null') }},
+        values: {{ pdata.get('values', []) | tojson | safe }},
+        description: {{ pdata.description | tojson | safe }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+};
+
+function showEditPropModal(name) {
+    var data = propertiesData[name];
+    if (!data) return;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_type').value = data.type;
+    document.getElementById('edit_description').value = data.description || '';
+    if (data.type === 'enum') {
+        document.getElementById('edit_enum_values').value = (data.values || []).join(', ');
+        document.getElementById('edit_rangeFields').style.display = 'none';
+        document.getElementById('edit_enumFields').style.display = '';
+    } else {
+        document.getElementById('edit_range_min').value = data.range_min;
+        document.getElementById('edit_range_max').value = data.range_max;
+        document.getElementById('edit_rangeFields').style.display = '';
+        document.getElementById('edit_enumFields').style.display = 'none';
+    }
+    document.getElementById('editPropModal').style.display = 'block';
+}
+function toggleEditPropTypeFields() {
+    const t = document.getElementById('edit_type').value;
+    document.getElementById('edit_rangeFields').style.display = (t === 'real' || t === 'int') ? '' : 'none';
+    document.getElementById('edit_enumFields').style.display = (t === 'enum') ? '' : 'none';
+}
+function submitEditProp(e) {
+    e.preventDefault();
+    const form = e.target;
+    fetch('/properties/update', { method: 'POST', body: new FormData(form) })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+    return false;
+}
+window.onclick = function(e) {
+    if (e.target.classList.contains('modal')) e.target.style.display = 'none';
+}
+</script>
+<div class="form-actions">
+    <a href="/kb" class="btn btn-primary">Редактор БЗ</a>
+    <a href="/classify" class="btn btn-secondary">К классификации</a>
+</div>
+{% endblock %}

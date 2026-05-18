@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Проверка полноты базы знаний</h1>
+<p class="page-description">Результаты верификации целостности и полноты базы знаний:</div>
+
+{% if warnings %}
+<div class="warnings-list">
+    <div class="warning-count">
+        Найдено <strong>{{ warnings|length }}</strong> замечаний:
+    </div>
+    {% for w in warnings %}
+    <div class="warning-item">{{ w }}</div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="success-message">
+    <h3>✅ База знаний заполнена корректно</h3>
+    <p>Все стили имеют заданные значения для всех свойств, диапазоны не выходят за пределы допустимых.</p>
+</div>
+{% endif %}
+
+<div class="form-actions">
+    <a href="/kb" class="btn btn-primary">Редактор БЗ</a>
+    <a href="/classify" class="btn btn-secondary">К классификации</a>
+</div>
+{% endblock %}

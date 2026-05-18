@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Классификация произведения</h1>
+<p class="page-description">Введите значения визуальных признаков для определения стиля произведения живописи:</p>
+
+<form method="POST" class="classify-form">
+    <div class="form-section">
+        <h3>Визуальные признаки произведения</h3>
+        <div class="form-row">
+            {% for pname, pdata in properties.items() %}
+            <div class="form-group">
+                <label for="{{ pname }}">
+                    {{ pname }}:
+                    <span class="field-hint">{{ pdata.description }}</span>
+                </label>
+                {% if pdata.type == 'real' %}
+                <input type="number" id="{{ pname }}" name="{{ pname }}"
+                       min="{{ pdata.range_min }}" max="{{ pdata.range_max }}" step="0.1"
+                       placeholder="[{{ pdata.range_min }}, {{ pdata.range_max }}]">
+                {% elif pdata.type == 'int' %}
+                <input type="number" id="{{ pname }}" name="{{ pname }}"
+                       min="{{ pdata.range_min }}" max="{{ pdata.range_max }}" step="1"
+                       placeholder="[{{ pdata.range_min }}, {{ pdata.range_max }}]">
+                {% elif pdata.type == 'enum' %}
+                <select id="{{ pname }}" name="{{ pname }}">
+                    <option value="">— Выберите —</option>
+                    {% for val in pdata['values'] %}
+                    <option value="{{ val }}">{{ val }}</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Определить стиль</button>
+        <button type="reset" class="btn btn-secondary">Очистить</button>
+    </div>
+</form>
+
+    <div class="form-actions">
+        <a href="/kb-view" class="btn btn-secondary">Просмотр базы знаний</a>
+        <a href="/history" class="btn btn-secondary">История классификаций</a>
+    </div>
+{% endblock %}

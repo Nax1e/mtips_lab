@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>База знаний</h1>
+<p class="page-description">Полная информация о стилях, свойствах и их характерных значениях:</p>
+
+{% for sname, sdata in styles.items() %}
+<div class="kb-style-block">
+    <h3 class="kb-style-title">{{ sname }}</h3>
+    <p class="kb-style-desc">{{ sdata.description }}</p>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Свойство</th>
+                <th>Тип</th>
+                <th>Допустимые значения</th>
+                <th>Значение для стиля</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pname, pdata in properties.items() %}
+            <tr>
+                <td>{{ pname }}</td>
+                <td>{{ type_labels[pdata.type] }}</td>
+                <td>
+                    {% if pdata.type == 'enum' %}
+                        {{ pdata['values'] | join(', ') }}
+                    {% else %}
+                        [{{ pdata.range_min }}, {{ pdata.range_max }}]
+                    {% endif %}
+                </td>
+                <td>
+                    {% set sv = style_values.get(sname, {}).get(pname) %}
+                    {% if sv %}
+                        {% if sv.type == 'range' %}
+                            <span class="value-range">[{{ sv.min }}, {{ sv.max }}]</span>
+                        {% elif sv.type == 'enum_set' %}
+                            <span class="value-enum">{{ sv['values'] | join(', ') }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="value-none">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+<div class="form-actions">
+    <a href="/kb" class="btn btn-primary">Редактор БЗ</a>
+    <a href="/classify" class="btn btn-secondary">К классификации</a>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="kb-hub-header">
+    <h1>Редактор базы знаний</h1>
+    <p class="page-description">Редактирование базы знаний экспертной системы: управление стилями, свойствами и их эталонными значениями</p>
+</div>
+
+<div class="kb-hub-grid">
+    <a href="/styles" class="kb-hub-card">
+        <div class="kb-hub-icon">🖼️</div>
+        <h3>Стили</h3>
+        <p>Добавление, переименование и удаление художественных стилей</p>
+    </a>
+    <a href="/properties" class="kb-hub-card">
+        <div class="kb-hub-icon">📋</div>
+        <h3>Свойства</h3>
+        <p>Управление визуальными признаками и их допустимыми значениями</p>
+    </a>
+    <a href="/style-values" class="kb-hub-card">
+        <div class="kb-hub-icon">⚙️</div>
+        <h3>Значения для стилей</h3>
+        <p>Настройка характерных диапазонов значений для каждого стиля</p>
+    </a>
+    <a href="/completeness" class="kb-hub-card">
+        <div class="kb-hub-icon">✅</div>
+        <h3>Проверка полноты</h3>
+        <p>Верификация целостности и полноты базы знаний</p>
+    </a>
+</div>
+{% endblock %}

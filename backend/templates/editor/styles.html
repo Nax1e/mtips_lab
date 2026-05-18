@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Редактор стилей</h1>
+<p class="page-description">Управление списком художественных стилей в базе знаний:</p>
+
+<div class="toolbar">
+    <button class="btn btn-primary" onclick="showAddStyleModal()">Добавить стиль</button>
+</div>
+
+<div class="data-table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Название</th>
+                <th>Описание</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sname, sdata in styles.items() %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ sname }}</strong></td>
+                <td>{{ sdata.description }}</td>
+                <td class="actions-cell">
+                    <button class="btn-sm btn-edit" onclick="showEditStyleModal('{{ sname }}')">Изменить</button>
+                    <button class="btn-sm btn-danger" onclick="deleteStyle('{{ sname }}')">Удалить</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="addStyleModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('addStyleModal')">&times;</span>
+        <h3>Добавление стиля</h3>
+        <form id="addStyleForm" onsubmit="return submitAddStyle(event)">
+            <div class="form-group">
+                <label for="style_name">Название стиля:</label>
+                <input type="text" id="style_name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="style_desc">Описание:</label>
+                <textarea id="style_desc" name="description" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Добавить</button>
+        </form>
+    </div>
+</div>
+
+<div id="editStyleModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('editStyleModal')">&times;</span>
+        <h3>Редактирование стиля</h3>
+        <form id="editStyleForm" onsubmit="return submitEditStyle(event)">
+            <input type="hidden" id="edit_old_name" name="old_name">
+            <div class="form-group">
+                <label for="edit_new_name">Название стиля:</label>
+                <input type="text" id="edit_new_name" name="new_name" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_description">Описание:</label>
+                <textarea id="edit_description" name="description" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </form>
+    </div>
+</div>
+
+<script>
+var stylesData = {
+    {% for sname, sdata in styles.items() %}
+    "{{ sname }}": {
+        description: {{ sdata.description | tojson | safe }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+};
+
+function showAddStyleModal() { document.getElementById('addStyleModal').style.display = 'block'; }
+function showEditStyleModal(name) {
+    document.getElementById('edit_old_name').value = name;
+    document.getElementById('edit_new_name').value = name;
+    document.getElementById('edit_description').value = stylesData[name] ? stylesData[name].description : '';
+    document.getElementById('editStyleModal').style.display = 'block';
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function submitAddStyle(e) {
+    e.preventDefault();
+    const form = e.target;
+    fetch('/styles/add', { method: 'POST', body: new FormData(form) })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+    return false;
+}
+function submitEditStyle(e) {
+    e.preventDefault();
+    const form = e.target;
+    fetch('/styles/update', { method: 'POST', body: new FormData(form) })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+    return false;
+}
+function deleteStyle(name) {
+    if (!confirm('Удалить стиль «' + name + '»?')) return;
+    const fd = new FormData(); fd.append('name', name);
+    fetch('/styles/delete', { method: 'POST', body: fd })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+}
+window.onclick = function(e) {
+    if (e.target.classList.contains('modal')) e.target.style.display = 'none';
+}
+</script>
+<div class="form-actions">
+    <a href="/kb" class="btn btn-primary">Редактор БЗ</a>
+    <a href="/classify" class="btn btn-secondary">К классификации</a>
+</div>
+{% endblock %}

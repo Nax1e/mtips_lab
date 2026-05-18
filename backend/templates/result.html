@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Результат классификации</h1>
+
+<div class="result-container">
+    <div class="result-header">
+        <h2>Введённые признаки:</h2>
+        <table class="input-summary">
+            {% for pname, pval in input_data.items() %}
+            <tr>
+                <td><strong>{{ pname }}</strong></td>
+                <td>{{ pval }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="conclusion-section">
+        <h3>Заключение:</h3>
+        <p class="conclusion-text">{{ result.conclusion }}</p>
+    </div>
+
+    {% if result.matched %}
+    <div class="result-group matched">
+        <h3>✓ Полное соответствие</h3>
+        {% for r in result.matched %}
+        <div class="result-card match-card">
+            <div class="result-card-header">
+                <strong>{{ r.style_name }}</strong>
+                <span class="match-degree">{{ (r.match_degree * 100)|int }}%</span>
+            </div>
+            <p>{{ r.style_description }}</p>
+            <details>
+                <summary>Подробно</summary>
+                <ul>
+                    {% if r.matched_props %}
+                    <li>Совпало: {{ r.matched_props | join(', ') }}</li>
+                    {% endif %}
+                    {% if r.mismatched_props %}
+                    <li>Не совпало: {{ r.mismatched_props | join(', ') }}</li>
+                    {% endif %}
+                </ul>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if result.partial %}
+    <div class="result-group partial">
+        <h3>◐ Частичное соответствие</h3>
+        {% for r in result.partial %}
+        <div class="result-card partial-card">
+            <div class="result-card-header">
+                <strong>{{ r.style_name }}</strong>
+                <span class="match-degree">{{ (r.match_degree * 100)|int }}%</span>
+            </div>
+            <p>{{ r.style_description }}</p>
+            <details>
+                <summary>Подробно</summary>
+                <ul>
+                    <li>Совпало: {{ r.matched_props | join(', ') }}</li>
+                    <li>Степень соответствия: {{ (r.match_degree * 100)|int }}%</li>
+                </ul>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if result.mismatched %}
+    <div class="result-group mismatched">
+        <h3>✗ Не соответствует</h3>
+        {% for r in result.mismatched %}
+        <div class="result-card mismatch-card">
+            <div class="result-card-header">
+                <strong>{{ r.style_name }}</strong>
+                <span class="match-degree">{{ (r.match_degree * 100)|int }}%</span>
+            </div>
+            <details>
+                <summary>Подробно</summary>
+                <ul>
+                    <li>Не совпало: {{ r.mismatched_props | join(', ') }}</li>
+                </ul>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if nn_style %}
+    <div class="result-group nn-section">
+        <h3>🧠 Результат нейронной сети</h3>
+        <div class="nn-card">
+            <div class="nn-header">
+                <span class="nn-label">Нейронная сеть определила стиль:</span>
+                <span class="nn-style-name">{{ nn_style }}</span>
+            </div>
+            <div class="nn-probas">
+                <h4>Оценки по стилям:</h4>
+                <div class="nn-bars">
+                    {% for sname, proba in nn_proba.items() %}
+                    <div class="nn-bar-row">
+                        <span class="nn-bar-label">{{ sname }}</span>
+                        <div class="nn-bar-track">
+                            <div class="nn-bar-fill" style="width: {{ (proba * 100)|int }}%"></div>
+                        </div>
+                        <span class="nn-bar-value">{{ (proba * 100)|int }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="result-actions">
+        <a href="/classify" class="btn btn-primary">Новая классификация</a>
+        <a href="/kb" class="btn btn-secondary">Редактор БЗ</a>
+    </div>
+</div>
+{% endblock %}

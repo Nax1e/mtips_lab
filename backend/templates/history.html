@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>История классификаций</h1>
+<p class="page-description">Список выполненных ранее классификаций произведений живописи:</p>
+
+{% if history %}
+<div class="history-list">
+    {% for entry in history %}
+    <div class="history-card">
+        <div class="history-header">
+            <span class="history-label">Классификация #{{ loop.revindex }}</span>
+        </div>
+        <div class="history-body">
+            <div class="history-props">
+                <strong>Признаки:</strong>
+                <ul>
+                {% for pname, pval in entry.input.items() %}
+                    <li>{{ pname }} = {{ pval }}</li>
+                {% endfor %}
+                </ul>
+            </div>
+            <div class="history-result">
+                <strong>Результат:</strong>
+                <p class="history-conclusion">{{ entry.result.conclusion }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>История классификаций пуста.</p>
+    <a href="/classify" class="btn btn-primary">Выполнить классификацию</a>
+</div>
+{% endif %}
+<div class="form-actions">
+    <a href="/classify" class="btn btn-primary">К классификации</a>
+    <a href="/kb-view" class="btn btn-secondary">Просмотр базы знаний</a>
+</div>
+{% endblock %}

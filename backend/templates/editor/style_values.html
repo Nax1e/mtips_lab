@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Значения свойств для стилей</h1>
+<p class="page-description">Настройка характерных диапазонов и множеств значений для каждого стиля:</p>
+
+{% for sname, sdata in styles.items() %}
+<div class="style-values-section">
+    <h3 class="section-title">{{ sname }}</h3>
+    <p class="section-desc">{{ sdata.description }}</p>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Свойство</th>
+                <th>Тип</th>
+                <th>Значение для стиля</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pname, pdata in properties.items() %}
+            <tr>
+                <td>{{ pname }}</td>
+                <td>{{ type_labels[pdata.type] }}</td>
+                <td>
+                    {% set sv = style_values.get(sname, {}).get(pname) %}
+                    {% if sv %}
+                        {% if sv.type == 'range' %}
+                            <span class="value-range">[{{ sv.min }}, {{ sv.max }}]</span>
+                        {% elif sv.type == 'enum_set' %}
+                            <span class="value-enum">{{ sv['values'] | join(', ') }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="value-none">—</span>
+                    {% endif %}
+                </td>
+                <td class="actions-cell">
+                    <button class="btn-sm btn-edit" onclick="showEditValueModal('{{ sname }}', '{{ pname }}', '{{ pdata.type }}')">
+                        {% if sv %}Изменить{% else %}Задать{% endif %}
+                    </button>
+                    {% if sv %}
+                    <button class="btn-sm btn-danger" onclick="deleteStyleValue('{{ sname }}', '{{ pname }}')">Очистить</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+
+<div id="editValueModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('editValueModal')">&times;</span>
+        <h3 id="editValueModalTitle">Редактирование значения</h3>
+        <form id="editValueForm" onsubmit="return submitEditValue(event)">
+            <input type="hidden" name="style_name" id="ev_style_name">
+            <input type="hidden" name="prop_name" id="ev_prop_name">
+            <input type="hidden" name="value_type" id="ev_value_type">
+
+            <div class="form-group" id="ev_range_fields">
+                <label>Диапазон (мин, макс):</label>
+                <div class="inline-fields">
+                    <input type="number" name="range_min" id="ev_range_min" step="any" placeholder="min">
+                    <input type="number" name="range_max" id="ev_range_max" step="any" placeholder="max">
+                </div>
+            </div>
+
+            <div class="form-group" id="ev_enum_fields" style="display:none;">
+                <label>Допустимые значения (через запятую):</label>
+                <input type="text" name="enum_values" id="ev_enum_values" placeholder="значение1, значение2, ...">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showEditValueModal(sname, pname, ptype) {
+    document.getElementById('ev_style_name').value = sname;
+    document.getElementById('ev_prop_name').value = pname;
+    document.getElementById('editValueModalTitle').textContent = 'Значение: «' + pname + '» для стиля «' + sname + '»';
+
+    if (ptype === 'enum') {
+        document.getElementById('ev_value_type').value = 'enum_set';
+        document.getElementById('ev_range_fields').style.display = 'none';
+        document.getElementById('ev_enum_fields').style.display = '';
+    } else {
+        document.getElementById('ev_value_type').value = 'range';
+        document.getElementById('ev_range_fields').style.display = '';
+        document.getElementById('ev_enum_fields').style.display = 'none';
+    }
+
+    document.getElementById('editValueModal').style.display = 'block';
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function submitEditValue(e) {
+    e.preventDefault();
+    const form = e.target;
+    fetch('/style-values/save', { method: 'POST', body: new FormData(form) })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+    return false;
+}
+function deleteStyleValue(sname, pname) {
+    if (!confirm('Очистить значение для «' + pname + '»?')) return;
+    const fd = new FormData();
+    fd.append('style_name', sname);
+    fd.append('prop_name', pname);
+    fetch('/style-values/delete', { method: 'POST', body: fd })
+    .then(r => r.json()).then(d => {
+        if (d.success) location.reload();
+        else alert('Ошибка: ' + d.error);
+    });
+}
+window.onclick = function(e) {
+    if (e.target.classList.contains('modal')) e.target.style.display = 'none';
+}
+</script>
+<div class="form-actions">
+    <a href="/kb" class="btn btn-primary">Редактор БЗ</a>
+    <a href="/classify" class="btn btn-secondary">К классификации</a>
+</div>
+{% endblock %}
